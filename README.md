@@ -1,4 +1,3 @@
-
 # aura-scheduler
 
 Uses the Asus AURA SDK to turn LEDs on/off on a schedule
@@ -15,7 +14,7 @@ Uses the Asus AURA SDK to turn LEDs on/off on a schedule
 
 The installer is published as two files:
 
-- `AURAScheduler.Setup.exe` — **recommended**. A small (~25 MB) Burn bootstrapper. It downloads and installs .NET 10 Desktop Runtime only if it isn't already present. Windows App Runtime 2.5 is always downloaded and (re-)run, even if already installed — there's no reliable way to detect it ahead of time, but its installer is a safe no-op when everything is already up to date. Either way, this requires an internet connection.
+- `AURAScheduler.Setup.exe` — **recommended**. A small (~25 MB) Burn bootstrapper. It downloads and installs .NET 10 Desktop Runtime only if it isn't already present. Windows App Runtime 2.5 is always downloaded and (re-)run, even if already installed — there's no reliable way to detect it ahead of time, but its installer is a safe no-op when everything is already up to date. Before running the downloaded Windows App Runtime installer, the bootstrapper verifies that Windows considers its Authenticode signature valid and that the signer is Microsoft Corporation. Either way, this requires an internet connection.
 - `AURAScheduler.Setup.msi` — a small installer containing only AURA Scheduler itself. It does **not** install prerequisites; use it only on machines that already have .NET 10 Desktop Runtime and Windows App Runtime 2.5. If .NET 10 Desktop Runtime is missing, it stops with a message pointing you at `AURAScheduler.Setup.exe` instead (there's no equivalent check for Windows App Runtime 2.5 — see `Setup/Package.wxs` for why).
 
 ## Instructions
