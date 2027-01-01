@@ -8,17 +8,25 @@ Uses the Asus AURA SDK to turn LEDs on/off on a schedule
 ## Requirements
 
 - Windows 11 (build 22000 or later)
-- .NET 10.0.10 Desktop Runtime (or later) — this is installed automatically by the `AURAScheduler.Setup.exe` bootstrapper if it isn't already present
-- Windows App Runtime 2.5 (or later) — this is always downloaded and installed by the `AURAScheduler.Setup.exe` bootstrapper, even if it is already present
 - Asus ARMOURY CRATE (or ASUS AURA) must be installed — this registers the AURA COM service used to control the LEDs
-- An internet connection during installation — `AURAScheduler.Setup.exe` always downloads Windows App Runtime 2.5 (~115 MB), and additionally downloads .NET 10 Desktop Runtime (~57 MB) if it isn't already installed
+- No separate .NET or Windows App Runtime installation is required. Both runtimes are bundled with the self-contained installer.
+- An internet connection is required to download the installer. Installation itself works offline; the app's optional update checks require internet access.
 
 The installer is published as two files:
 
-- `AURAScheduler.Setup.exe` — **recommended**. A small (~25 MB) Burn bootstrapper. It downloads and installs .NET 10 Desktop Runtime only if it isn't already present. Windows App Runtime 2.5 is always downloaded and (re-)run, even if already installed — there's no reliable way to detect it ahead of time, but its installer is a safe no-op when everything is already up to date. Either way, this requires an internet connection.
-- `AURAScheduler.Setup.msi` — a small installer containing only AURA Scheduler itself. It does **not** install prerequisites; use it only on machines that already have .NET 10 Desktop Runtime and Windows App Runtime 2.5. If .NET 10 Desktop Runtime is missing, it stops with a message pointing you at `AURAScheduler.Setup.exe` instead (there's no equivalent check for Windows App Runtime 2.5 — see `Setup/Package.wxs` for why).
+- `AURAScheduler.Setup.exe` — **recommended**. The Burn bootstrapper contains the MSI, which contains the self-contained application. It does not download or silently run separate runtime installers.
+- `AURAScheduler.Setup.msi` — installs the same self-contained application directly and can be run on its own.
 
 ## Instructions
+
+1. Run `AURAScheduler.Setup.exe` to install. All application runtimes are included, so no additional runtime downloads are needed.
+1. The application is added to startup and begins running
+1. AURA Scheduler will minimize to the system tray.
+
+    a. To open the application, double-click the icon in the system tray or right-click on the icon and choose "Show Window"
+    a. To exit the application, right-click on the icon in the system tray and choose "Exit"
+
+
 
 1. Run `AURAScheduler.Setup.exe` to install
 
@@ -74,24 +82,22 @@ Default Settings:
 Prerequisites:
 
 1. Ensure the Windows Sandbox feature is installed on your machine (press Start and search for `Turn Windows features on or off`)
-1. Ensure the sandbox has internet access — it's a clean machine, so `AURAScheduler.Setup.exe` will download and install both .NET 10 Desktop Runtime and Windows App Runtime 2.5 during this test (no internet access is needed on the host to *build* the installer anymore, since neither runtime is embedded)
 
 Test the installer:
 
-1. Build `Setup\Bundle\Bundle.wixproj` (this also builds `AURAScheduler.Setup.msi`, which it bundles)
+1. Build `Setup\\Bundle\\Bundle.wixproj` (this also builds `AURAScheduler.Setup.msi`, which it bundles)
 1. Run `RunWindowsSandbox.cmd`; Windows Sandbox will start and open a few windows:
 
-    a. File Explorer open to `C:\Program Files`
-    a. File Explorer open to `C:\Users\WDAGUtilityAccount\AppData\Local`
-    a. File Explorer open to `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup`
+    a. File Explorer open to `C:\\Program Files`
+    a. File Explorer open to `C:\\Users\\WDAGUtilityAccount\\AppData\\Local`
+    a. File Explorer open to `C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Startup`
     a. File Explorer open to the folder with the Burn bundle output (`AURAScheduler.Setup.exe`)
     a. File Explorer open to the folder with the MSI output (`AURAScheduler.Setup.msi`)
     a. Add/Remove Programs
     a. Services
 
-1. Run `AURAScheduler.Setup.exe` and verify that it installs .NET 10 Desktop Runtime, Windows App Runtime 2.5, and AURA Scheduler
+1. Run `AURAScheduler.Setup.exe` and verify that it installs AURA Scheduler without downloading or running separate runtime installers
 
-    a. The application will start, but an error will be logged because the AURA COM service is not registered in the sandbox (ARMOURY CRATE is not installed there)
+    a. The application will start, but an error will be logged because the AURA COM service is not registered in the sandbox (ARMOURY CRATE is not installed)
 
-1. Uninstall AURA Scheduler and verify that everything is cleaned up properly (the two runtimes are left in place — they're installed as `Permanent`)
-1. (Optional) To test the standalone-MSI guard rail, run `AURAScheduler.Setup.msi` directly in a fresh sandbox (before running the `.exe`) — it should stop with a message pointing you at `AURAScheduler.Setup.exe` instead of installing an app that won't run
+1. Uninstall AURA Scheduler and verify that the application is removed cleanly

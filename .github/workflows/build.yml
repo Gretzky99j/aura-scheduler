@@ -36,3 +36,11 @@ jobs:
       run: dotnet test --configuration Release
     - name: Build Bundle project
       run: dotnet build Setup/Bundle/Bundle.wixproj --configuration Release --no-restore
+
+    - name: Upload self-contained installer
+      uses: actions/upload-artifact@v4
+      with:
+        name: AURAScheduler-Setup
+        path: Setup/Bundle/bin/x64/Release/AURAScheduler.Setup.exe
+        if-no-files-found: error
+        retention-days: 14

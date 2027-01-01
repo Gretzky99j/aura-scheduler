@@ -1,27 +1,10 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
-     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
-     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
 
-  <!--
-    Burn bootstrapper bundle (AURAScheduler.Setup.exe) — the recommended,
-    self-installing entry point.
-
-    Architecture: "exe + msi side by side"
-      - AURAScheduler.Setup.exe (this bundle): installs .NET 10 Desktop
-        Runtime and Windows App Runtime 2.5 via the ExePackage entries in
-        the Chain, then installs AURAScheduler.Setup.msi. .NET 10 is
-        skipped when a compatible servicing version is already present;
-        Windows App Runtime 2.5 has no detection and always runs (its own
-        installer is idempotent — see the comment on that ExePackage).
-      - AURAScheduler.Setup.msi: contains ONLY the application files and
-        installs no prerequisites. See Package.wxs for the Launch
-        condition shown if it's run standalone on a machine missing
-        .NET 10.
-
-    Neither prerequisite is embedded — both are fetched at install time,
-    so this bundle stays small (~25 MB, basically just the bootstrapper +
-    the MSI)
-  -->
+  <!-- Burn bootstrapper bundle (AURAScheduler.Setup.exe).
+       The application and its .NET / Windows App runtimes are bundled in
+       the MSI. The bundle only installs the MSI and performs no prerequisite
+       downloads or silent launches of separate executables. -->
 
   <Bundle Name="AURA Scheduler"
           Version="$(Version)"
@@ -36,60 +19,16 @@
                                               LocalizationFile="Theme\Theme.wxl"
                                               LogoFile="Theme\logo.png"
                                               LicenseUrl="" />
-	</BootstrapperApplication>
-
-    <netfx:DotNetCoreSearch Id="Dotnet10DesktopRuntimeSearch"
-                            Variable="Dotnet10DesktopRuntimeVersion"
-                            RuntimeType="desktop"
-                            Platform="x64"
-                            MajorVersion="10"/>
+    </BootstrapperApplication>
 
     <Variable Name="RemoveUserDataCheckbox" Type="numeric" Value="0" Persisted="no" />
 
     <Chain>
-
-      <ExePackage Id="InstallDotNet10"
-                  DisplayName=".NET 10 Desktop Runtime"
-                  InstallArguments="/install /quiet /norestart"
-                  RepairArguments="/repair /quiet /norestart"
-                  UninstallArguments="/uninstall /quiet /norestart"
-                  Permanent="yes"
-                  Vital="yes"
-                  DetectCondition="Dotnet10DesktopRuntimeVersion &gt;= v10.0.10">
-        <ExePackagePayload Name="windowsdesktop-runtime-10.0.10-win-x64.exe"
-                           DownloadUrl="https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.10/windowsdesktop-runtime-10.0.10-win-x64.exe"
-                           Hash="a5502261c25ba163f35bca7d50611c195e78b8797b16c5bbf2203fbdfff92c0275d36838a3200c08443d2d23a2f6a867c58093d5c239a60dd798a6596df4dc13"
-                           Size="60053808" />
-      </ExePackage>
-
-      <!--
-        Unlike .NET 10 above, this one is fetched by a small wrapper script
-        (DownloadAndInstallWinAppRuntime.cmd) rather than a hash-pinned
-        ExePackagePayload: the aka.ms/windowsappsdk/2.5/2.5.1 link's content
-        has been observed to change size in place (i.e. it's not an
-        immutable per-version URL), which would make a pinned Hash go stale
-        unpredictably. The script always grabs "latest" from that link and
-        runs it quietly; since 2.x is backwards compatible, "latest"
-        satisfies the >= 2.5.1 requirement regardless of which exact build
-        it resolves to.
-        Permanent="yes" for the same reason as above.
-
-        No DetectCondition: see the prerequisite-detection comment above —
-        there's no reliable existence check for the MSIX-based runtime, so
-        Burn always runs this (the underlying installer is idempotent).
-      -->
-      <ExePackage Id="InstallWinAppRuntime"
-                  DisplayName="Windows App Runtime 2.5"
-                  SourceFile="DownloadAndInstallWinAppRuntime.cmd"
-                  Permanent="yes"
-                  Vital="yes" />
-
       <MsiPackage Id="AURASchedulerMsi"
                   SourceFile="AURAScheduler.Setup.msi"
                   Vital="yes">
         <MsiProperty Name="REMOVEUSERDATA" Value="[RemoveUserDataCheckbox]" />
       </MsiPackage>
-
     </Chain>
   </Bundle>
 </Wix>
