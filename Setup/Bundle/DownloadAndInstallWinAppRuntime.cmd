@@ -1,17 +1,11 @@
 @echo off
-rem Downloads and silently installs the Windows App Runtime 2.5 redistributable.
+rem Downloads the Windows App Runtime redistributable, verifies its Microsoft
+rem Authenticode signature, and only then runs the installer silently.
 rem
-rem Run by Bundle.wxs as the InstallWinAppRuntime ExePackage's SourceFile
-rem (instead of an embedded or hash-pinned remote payload) so the bundle stays
-rem small and always fetches whatever Microsoft currently publishes at this
-rem URL. Windows App Runtime 2.x is backwards compatible, so grabbing
-rem "latest" satisfies this app's minimum-2.5.1 requirement without pinning a
-rem SHA-512 hash that would go stale whenever Microsoft updates the
-rem redistributable in place at the same URL (this has already happened once:
-rem the file served here changed size between two recent checks).
-rem
-rem curl.exe has shipped in Windows since the 1803 update, well below this
-rem app's Windows 11 (build 22000+) requirement, so it is always available.
+rem The aka.ms URL may serve updated builds, so a fixed file hash would become
+rem stale. Instead, require Windows to validate the Authenticode signature
+rem chain and require the signing certificate's simple name to be Microsoft
+rem Corporation before executing the downloaded file.
 
 setlocal
 
@@ -21,10 +15,11 @@ set "OUT=%TEMP%\WindowsAppRuntimeInstall-x64.exe"
 curl.exe -fsSL -o "%OUT%" "%URL%"
 if errorlevel 1 (
     echo Failed to download Windows App Runtime 2.5 from %URL% 1>&2
+    del /f /q "%OUT%" >nul 2>&1
     exit /b 1
 )
 
-"%OUT%" --quiet
+powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $signature = Get-AuthenticodeSignature -LiteralPath '%OUT%'; if ($signature.Status -ne 'Valid') { Write-Error ('Windows App Runtime signature validation failed: ' + $signature.Status); exit 1 }; if ($null -eq $signature.SignerCertificate -or $signature.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) -ne 'Microsoft Corporation') { Write-Error 'Downloaded installer is not signed by Microsoft Corporation.'; exit 1 }; & '%OUT%' --quiet; exit $LASTEXITCODE"
 set "EXITCODE=%ERRORLEVEL%"
 
 del /f /q "%OUT%" >nul 2>&1
